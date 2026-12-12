@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 import '../l10n/app_strings.dart';
 import '../models/app_mode.dart';
 import '../theme/app_theme.dart';
@@ -38,6 +39,8 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
   late final AnimationController _pulseCtrl;
   late final AnimationController _orbitCtrl;
   late final DateTime _bootTime;
+  VideoPlayerController? _videoCtrl;
+  bool _videoReady = false;
 
   @override
   void initState() {
@@ -51,10 +54,65 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
       vsync: this,
       duration: const Duration(seconds: 10),
     )..repeat();
+    _initAvatarVideoIfNeeded();
+  }
+
+  Future<void> _initAvatarVideoIfNeeded() async {
+    if (widget.style != JarvisScreenStyle.auroraNeuralV21) return;
+    try {
+      final ctrl = VideoPlayerController.asset(
+        'assets/video/jarvis_v21_speaking.mp4',
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      _videoCtrl = ctrl;
+      await ctrl.initialize();
+      await ctrl.setLooping(true);
+      await ctrl.setVolume(0.0);
+      await _syncVideoPlaybackSpeed(ctrl);
+      await ctrl.play();
+      if (mounted) {
+        setState(() => _videoReady = true);
+      }
+    } catch (_) {
+      // Fallback gracefully to still portrait if codec initialization fails
+    }
+  }
+
+  Future<void> _syncVideoPlaybackSpeed(VideoPlayerController ctrl) async {
+    if (!ctrl.value.isInitialized) return;
+    final speed = widget.phase == JarvisPhase.speaking
+        ? 1.0
+        : (widget.phase == JarvisPhase.listening ||
+                widget.phase == JarvisPhase.thinking ||
+                widget.phase == JarvisPhase.executing)
+            ? 0.72
+            : 0.45;
+    await ctrl.setPlaybackSpeed(speed);
+    if (!ctrl.value.isPlaying) {
+      await ctrl.play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AuroraHologramHud oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.style != widget.style) {
+      if (widget.style == JarvisScreenStyle.auroraNeuralV21 && _videoCtrl == null) {
+        _initAvatarVideoIfNeeded();
+      } else if (widget.style != JarvisScreenStyle.auroraNeuralV21 && _videoCtrl != null) {
+        _videoCtrl?.pause();
+      }
+    }
+    if (oldWidget.phase != widget.phase &&
+        widget.style == JarvisScreenStyle.auroraNeuralV21 &&
+        _videoCtrl != null) {
+      _syncVideoPlaybackSpeed(_videoCtrl!);
+    }
   }
 
   @override
   void dispose() {
+    _videoCtrl?.dispose();
     _pulseCtrl.dispose();
     _orbitCtrl.dispose();
     super.dispose();
@@ -100,8 +158,8 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
         builder: (context, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
-          final leftPanelW = (w * 0.37).clamp(118.0, 168.0);
-          final rightPanelW = (w * 0.35).clamp(112.0, 160.0);
+          final leftPanelW = (w * 0.34).clamp(112.0, 154.0);
+          final rightPanelW = (w * 0.32).clamp(108.0, 148.0);
           final stageTop = widget.topSafePadding;
           final stageBottom = widget.bottomSafePadding;
           final availH = math.max(0.0, h - stageTop - stageBottom);
@@ -134,7 +192,7 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
                     ),
                   ),
 
-                  if (isFullPortrait)
+                  if (isFullPortrait) ...[
                     Transform.scale(
                       scale: breatheScale,
                       alignment: Alignment.topCenter,
@@ -143,7 +201,25 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
                         fit: BoxFit.cover,
                         alignment: Alignment.topCenter,
                       ),
-                    )
+                    ),
+                    if (widget.style == JarvisScreenStyle.auroraNeuralV21 &&
+                        _videoReady &&
+                        _videoCtrl != null &&
+                        _videoCtrl!.value.isInitialized)
+                      ClipRect(
+                        child: SizedBox.expand(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: _videoCtrl!.value.size.width > 0 ? _videoCtrl!.value.size.width : 720,
+                              height: _videoCtrl!.value.size.height > 0 ? _videoCtrl!.value.size.height : 1280,
+                              child: VideoPlayer(_videoCtrl!),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ]
                   else
                     Center(
                       child: Transform.rotate(

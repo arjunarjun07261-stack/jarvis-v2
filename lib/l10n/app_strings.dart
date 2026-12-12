@@ -6,8 +6,8 @@ class AppStrings {
 
   String get appTitle => 'JARVIS v2.1';
   String get subtitle => t(
-        'AURORA NEURAL CORE // v2.1.0',
-        'అరోరా న్యూరల్ కోర్ // v2.1.0',
+        'AURORA NEURAL CORE // v2.1.1',
+        'అరోరా న్యూరల్ కోర్ // v2.1.1',
       );
 
   // Modes

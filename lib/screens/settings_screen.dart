@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_strings.dart';
+import '../services/ai_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import 'jarvis_settings_screen.dart';
@@ -23,6 +24,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _pinCtrl;
   late TextEditingController _haUrlCtrl;
   late TextEditingController _haTokenCtrl;
+  bool _detectingModels = false;
+  List<String> _detectedModels = [];
 
   @override
   void initState() {
@@ -50,6 +53,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _haUrlCtrl.dispose();
     _haTokenCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _detectModels() async {
+    final key = _apiKeyCtrl.text.trim();
+    if (key.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_settings.isTelugu
+              ? 'ముందు API Key నమోదు చేయండి.'
+              : 'Enter your Gemini API Key first.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _detectingModels = true);
+    try {
+      final models = await AiService.instance.fetchAvailableGeminiModels(key);
+      if (!mounted) return;
+      setState(() {
+        _detectedModels = models;
+        if (models.isNotEmpty) {
+          final flash = models.firstWhere(
+            (m) => m.toLowerCase().contains('flash'),
+            orElse: () => models.first,
+          );
+          _modelCtrl.text = flash;
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(models.isEmpty
+              ? 'No generateContent models found for this key.'
+              : 'Detected ${models.length} active Gemini models! Selected ${_modelCtrl.text}'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Model detect failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _detectingModels = false);
+    }
   }
 
   Future<void> _saveAll() async {
@@ -141,8 +187,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _modelCtrl,
-                    decoration: InputDecoration(labelText: s.t('Model Name', 'మోడల్ పేరు')),
+                    decoration: InputDecoration(
+                      labelText: s.t('Model Name', 'మోడల్ పేరు'),
+                      suffixIcon: _settings.providerId == 'gemini'
+                          ? IconButton(
+                              tooltip: 'Detect Active Models',
+                              onPressed: _detectingModels ? null : _detectModels,
+                              icon: _detectingModels
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.auto_fix_high_rounded, color: AppColors.cyan),
+                            )
+                          : null,
+                    ),
                   ),
+                  if (_detectedModels.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: _detectedModels.take(8).map((m) {
+                        final selected = _modelCtrl.text.trim() == m;
+                        return ChoiceChip(
+                          label: Text(m, style: const TextStyle(fontSize: 11)),
+                          selected: selected,
+                          selectedColor: AppColors.cyan.withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _modelCtrl.text = m),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   TextField(
                     controller: _baseUrlCtrl,
