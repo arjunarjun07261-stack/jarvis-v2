@@ -72,17 +72,23 @@ jobs:
           architecture: 'x64'
           cache: true
 
-      - name: Ensure Gradle Wrapper
+      - name: Sync Gradle Wrapper and Template Versions
         run: |
-          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
-            mkdir -p /tmp/flutter_tpl
-            flutter create --platforms=android /tmp/flutter_tpl/tpl_app
-            cp /tmp/flutter_tpl/tpl_app/android/gradlew android/gradlew
-            cp /tmp/flutter_tpl/tpl_app/android/gradlew.bat android/gradlew.bat
-            mkdir -p android/gradle/wrapper
-            cp /tmp/flutter_tpl/tpl_app/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
-            chmod +x android/gradlew
-          fi
+          mkdir -p /tmp/flutter_tpl
+          flutter create --platforms=android /tmp/flutter_tpl/tpl_app
+          cp /tmp/flutter_tpl/tpl_app/android/gradlew android/gradlew
+          cp /tmp/flutter_tpl/tpl_app/android/gradlew.bat android/gradlew.bat
+          mkdir -p android/gradle/wrapper
+          cp /tmp/flutter_tpl/tpl_app/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.jar
+          cp /tmp/flutter_tpl/tpl_app/android/gradle/wrapper/gradle-wrapper.properties android/gradle/wrapper/gradle-wrapper.properties
+          cp /tmp/flutter_tpl/tpl_app/android/settings.gradle.kts android/settings.gradle.kts
+          chmod +x android/gradlew
+          echo "=== TPL settings.gradle.kts ==="
+          cat android/settings.gradle.kts
+          echo "=== TPL app/build.gradle.kts ==="
+          cat /tmp/flutter_tpl/tpl_app/android/app/build.gradle.kts
+          echo "=== TPL gradle.properties ==="
+          cat /tmp/flutter_tpl/tpl_app/android/gradle.properties
 
       - name: Check Flutter version
         run: flutter --version
