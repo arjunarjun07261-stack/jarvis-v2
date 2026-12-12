@@ -25,8 +25,8 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
-          beforeSettings { settings ->
-              settings.pluginManagement.repositories.all { repo ->
+          def applyMirror = { RepositoryHandler repos ->
+              repos.all { repo ->
                   if (repo instanceof MavenArtifactRepository) {
                       def u = repo.url.toString()
                       if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
@@ -34,34 +34,27 @@ jobs:
                       }
                   }
               }
-              settings.dependencyResolutionManagement.repositories.all { repo ->
-                  if (repo instanceof MavenArtifactRepository) {
-                      def u = repo.url.toString()
-                      if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
-                          repo.url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-                      }
-                  }
+              def hasMirror = repos.any {
+                  it instanceof MavenArtifactRepository &&
+                      it.url.toString().contains("maven-central.storage-download.googleapis.com")
+              }
+              if (!hasMirror) {
+                  def m = repos.maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  repos.remove(m)
+                  repos.add(0, m)
               }
           }
-          allprojects {
-              buildscript {
-                  repositories.all { repo ->
-                      if (repo instanceof MavenArtifactRepository) {
-                          def u = repo.url.toString()
-                          if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
-                              repo.url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-                          }
-                      }
-                  }
-              }
-              repositories.all { repo ->
-                  if (repo instanceof MavenArtifactRepository) {
-                      def u = repo.url.toString()
-                      if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
-                          repo.url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-                      }
-                  }
-              }
+          beforeSettings { settings ->
+              applyMirror(settings.pluginManagement.repositories)
+              applyMirror(settings.dependencyResolutionManagement.repositories)
+          }
+          beforeProject { project ->
+              applyMirror(project.buildscript.repositories)
+              applyMirror(project.repositories)
+          }
+          allprojects { project ->
+              applyMirror(project.buildscript.repositories)
+              applyMirror(project.repositories)
           }
           EOF
 
