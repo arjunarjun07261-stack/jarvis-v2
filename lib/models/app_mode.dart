@@ -1,6 +1,7 @@
 enum AppMode { chat, agent, jarvis }
 
 enum JarvisScreenStyle {
+  auroraNeuralV21,
   auroraHologram,
   arcReactorCyan,
   arcReactorGold,
@@ -14,8 +15,10 @@ extension JarvisScreenStyleExt on JarvisScreenStyle {
 
   String label(bool isTelugu) {
     switch (this) {
+      case JarvisScreenStyle.auroraNeuralV21:
+        return isTelugu ? 'అరోరా లైవ్ HUD పోర్ట్రెయిట్ (v2.1)' : 'Aurora Live HUD Portrait (v2.1)';
       case JarvisScreenStyle.auroraHologram:
-        return isTelugu ? 'అరోరా న్యూరల్ గర్ల్ (v2)' : 'Aurora Neural Hologram (v2)';
+        return isTelugu ? 'అరోరా టేబుల్ హోలోగ్రామ్ (v2.0)' : 'Aurora Table Hologram (v2.0)';
       case JarvisScreenStyle.arcReactorCyan:
         return isTelugu ? 'ఆర్క్ రియాక్టర్ సియాన్' : 'Arc Reactor Core (Cyan)';
       case JarvisScreenStyle.arcReactorGold:
@@ -31,6 +34,8 @@ extension JarvisScreenStyleExt on JarvisScreenStyle {
 
   String get assetPath {
     switch (this) {
+      case JarvisScreenStyle.auroraNeuralV21:
+        return 'assets/images/jarvis_v21_portrait.jpg';
       case JarvisScreenStyle.auroraHologram:
         return 'assets/images/jarvis_aurora_hologram.jpg';
       case JarvisScreenStyle.arcReactorCyan:
@@ -49,7 +54,7 @@ extension JarvisScreenStyleExt on JarvisScreenStyle {
   static JarvisScreenStyle fromString(String? raw) {
     return JarvisScreenStyle.values.firstWhere(
       (e) => e.name == raw,
-      orElse: () => JarvisScreenStyle.auroraHologram,
+      orElse: () => JarvisScreenStyle.auroraNeuralV21,
     );
   }
 }

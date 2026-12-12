@@ -215,10 +215,10 @@ class SettingsService extends ChangeNotifier {
   }
 
   JarvisScreenStyle get jarvisScreenStyle =>
-      JarvisScreenStyleExt.fromString(_prefs.getString('jarvis_screen_style'));
+      JarvisScreenStyleExt.fromString(_prefs.getString('jarvis_screen_style_v21'));
 
   Future<void> setJarvisScreenStyle(JarvisScreenStyle style) async {
-    await _prefs.setString('jarvis_screen_style', style.id);
+    await _prefs.setString('jarvis_screen_style_v21', style.id);
     notifyListeners();
   }
 

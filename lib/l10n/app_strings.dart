@@ -4,10 +4,10 @@ class AppStrings {
 
   String t(String en, String te) => isTelugu ? te : en;
 
-  String get appTitle => 'JARVIS v2';
+  String get appTitle => 'JARVIS v2.1';
   String get subtitle => t(
-        'AURORA NEURAL CORE // v2.0.0',
-        'అరోరా న్యూరల్ కోర్ // v2.0.0',
+        'AURORA NEURAL CORE // v2.1.0',
+        'అరోరా న్యూరల్ కోర్ // v2.1.0',
       );
 
   // Modes
@@ -91,7 +91,7 @@ class AppStrings {
   String get cancel => t('Cancel', 'రద్దు');
   String get testVoice => t('Test Voice', 'వాయిస్ టెస్ట్');
   String get testVoiceSample => t(
-        'Systems online, sir. All neural matrices are at peak readiness.',
-        'నమస్కారం! జార్విస్ వర్షన్ 2 సిద్ధంగా ఉంది. మీ ఆదేశం కోసం వేచి ఉన్నాను.',
+        'Hello sir. I am your personal AI assistant. JARVIS version 2.1 is online.',
+        'నమస్కారం! జార్విస్ వర్షన్ 2.1 సిద్ధంగా ఉంది. మీకు ఏ సహాయం కావాలన్నా అడగండి.',
       );
 }

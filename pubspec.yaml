@@ -1,7 +1,7 @@
 name: private_agent
-description: JARVIS v2.0.0 - Bilingual Telugu & English Autonomous AI Companion, Aurora Hologram HUD, Voice Intelligence & Android Automation.
+description: JARVIS v2.1.0 - Bilingual Telugu & English Autonomous AI Companion, Live Holographic HUD & Voice Matrix.
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -32,6 +32,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/genie_logo.png
+    - assets/images/jarvis_v21_portrait.jpg
     - assets/images/jarvis_aurora_hologram.jpg
     - assets/images/jarvis_core_cyan.png
     - assets/images/jarvis_core_gold.png

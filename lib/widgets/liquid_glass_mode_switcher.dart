@@ -53,20 +53,26 @@ class LiquidGlassModeSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xCC0A1326),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderCyan),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _item(AppMode.chat, Icons.chat_bubble_outline_rounded, strings.modeChat),
-          _item(AppMode.agent, Icons.auto_awesome_motion_rounded, strings.modeAgent),
-          _item(AppMode.jarvis, Icons.blur_circular_rounded, strings.modeJarvis),
-        ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.all(3.5),
+          decoration: BoxDecoration(
+            color: const Color(0x88041A28),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.borderCyan),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _item(AppMode.chat, Icons.chat_bubble_outline_rounded, strings.modeChat),
+              _item(AppMode.agent, Icons.auto_awesome_motion_rounded, strings.modeAgent),
+              _item(AppMode.jarvis, Icons.blur_circular_rounded, strings.modeJarvis),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -77,11 +83,14 @@ class LiquidGlassModeSwitcher extends StatelessWidget {
       onTap: () => onChanged(mode),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           gradient: selected
               ? const LinearGradient(colors: [AppColors.cyan, AppColors.violet])
+              : null,
+          boxShadow: selected
+              ? [BoxShadow(color: AppColors.cyan.withValues(alpha: 0.35), blurRadius: 10)]
               : null,
         ),
         child: Row(
@@ -89,16 +98,16 @@ class LiquidGlassModeSwitcher extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 15,
+              size: 14,
               color: selected ? AppColors.bgDeep : AppColors.textSecondary,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
                 color: selected ? AppColors.bgDeep : AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ],
@@ -131,7 +140,7 @@ class StatusChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
+          border: Border.all(color: color.withValues(alpha: 0.48)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

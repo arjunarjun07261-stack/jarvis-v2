@@ -91,8 +91,8 @@ class JarvisService {
     final te = SettingsService.instance.isTelugu;
     addAssistantMessage(
       te
-          ? 'నమస్కారం! **JARVIS v2 (Aurora Neural Core)** సిద్ధంగా ఉంది. తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా కమాండ్ ఇవ్వండి.'
-          : 'Online and ready. **JARVIS v2 (Aurora Neural Core)** standing by for voice, Telugu/English queries, or device automation.',
+          ? 'నమస్కారం! **JARVIS v2.1 (Aurora Neural Core)** సిద్ధంగా ఉంది. తెలుగు లేదా ఇంగ్లీష్‌లో మాట్లాడండి లేదా కమాండ్ ఇవ్వండి.'
+          : 'Hello sir. **JARVIS v2.1 (Aurora Neural Core)** standing by. How can I help you today?',
       badge: 'ONLINE',
     );
   }

@@ -1,8 +1,8 @@
-# JARVIS v2.0.0 — Aurora Neural Core (Flutter + Kotlin)
+# JARVIS v2.1.0 — Aurora Live HUD & Neural Core (Flutter + Kotlin)
 
-Upgraded v2.0.0 inspired by `jarvis-release.apk` (`com.privateagent.private_agent` v1.0.0), redesigned with:
+Upgraded v2.1.0 inspired by `jarvis-release.apk` (`com.privateagent.private_agent`) with full-screen reference holographic UI:
 
-- **Aurora Neural Hologram HUD (v2)**: Holographic AI interface with live `NEURAL INTERFACE` (`DATA STREAM` waveform) and `AI CORE SYSTEMS` telemetry panels, plus classic Arc Reactor (`cyan`/`gold`) and 3D Hologram Suit (`cyan`/`gold`/`purple`) styles.
+- **Aurora Live HUD Portrait (v2.1)**: Full-screen 9:16 dark cyan futuristic AI assistant stage with floating translucent cyan glass telemetry cards (`JARVIS` spectrum/area wave, dual wave + 3 mini ring dials, `AI CORE` rotating radar, oscilloscope) and full-width bottom `JARVIS` audio-reactive equalizer waveform, plus classic v2.0 Hologram, Arc Reactor, and 3D Suit styles.
 - **Bilingual Telugu & English Voice + UI**:
   - Full Telugu UI (`తెలుగు`) & English switcher
   - Speech-to-Text in `te-IN`, `en-IN`, `en-US`, `en-GB`, `hi-IN`

@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color bgDeep = Color(0xFF050914);
-  static const Color bgSurface = Color(0xFF0A1224);
-  static const Color bgPanel = Color(0xCC0D182E);
-  static const Color cyan = Color(0xFF00E5FF);
-  static const Color cyanSoft = Color(0xFF44F0FF);
-  static const Color violet = Color(0xFF8B5CF6);
+  static const Color bgDeep = Color(0xFF030B12);
+  static const Color bgSurface = Color(0xFF071622);
+  static const Color bgPanel = Color(0x88062030);
+  static const Color cyan = Color(0xFF00F0FF);
+  static const Color cyanSoft = Color(0xFF66F7FF);
+  static const Color tealGlow = Color(0xFF0D4D63);
+  static const Color violet = Color(0xFF38BDF8);
   static const Color gold = Color(0xFFFFB300);
-  static const Color emerald = Color(0xFF10B981);
+  static const Color emerald = Color(0xFF10E8A0);
   static const Color crimson = Color(0xFFFF2E54);
-  static const Color textPrimary = Color(0xFFF1F7FF);
-  static const Color textSecondary = Color(0xFF8FA7C7);
-  static const Color borderCyan = Color(0x4D00E5FF);
-  static const Color borderViolet = Color(0x4D8B5CF6);
+  static const Color textPrimary = Color(0xFFF1FAFF);
+  static const Color textSecondary = Color(0xFF8ABED4);
+  static const Color borderCyan = Color(0x7300F0FF);
+  static const Color borderViolet = Color(0x5538BDF8);
 }
 
 class AppTheme {
@@ -57,18 +58,18 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xAA0C172B),
+        fillColor: const Color(0x99061B29),
         hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.borderCyan),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.borderCyan),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: AppColors.cyan, width: 1.5),
         ),
       ),

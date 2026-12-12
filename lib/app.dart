@@ -10,7 +10,7 @@ class JarvisV2App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'JARVIS v2',
+      title: 'JARVIS v2.1',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme(),
       home: SettingsService.instance.onboardingDone

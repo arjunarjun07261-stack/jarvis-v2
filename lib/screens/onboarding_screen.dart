@@ -53,15 +53,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: Image.asset(
-                          'assets/images/jarvis_aurora_hologram.jpg',
-                          height: 210,
+                          'assets/images/jarvis_v21_portrait.jpg',
+                          height: 250,
                           width: double.infinity,
                           fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
                         ),
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        s.t('Welcome to JARVIS v2.0.0', 'JARVIS v2.0.0 కు స్వాగతం'),
+                        s.t('Welcome to JARVIS v2.1.0', 'JARVIS v2.1.0 కు స్వాగతం'),
                         style: const TextStyle(
                           color: AppColors.cyan,
                           fontSize: 22,
@@ -170,7 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         _finish();
                       }
                     },
-                    child: Text(_step < 2 ? s.t('Next', 'తర్వాత') : s.t('Launch JARVIS v2', 'ప్రారంభించు')),
+                    child: Text(_step < 2 ? s.t('Next', 'తర్వాత') : s.t('Launch JARVIS v2.1', 'ప్రారంభించు')),
                   ),
                 ],
               ),

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../l10n/app_strings.dart';
 import '../models/app_mode.dart';
@@ -12,6 +13,8 @@ class AuroraHologramHud extends StatefulWidget {
   final String statusText;
   final AppStrings strings;
   final VoidCallback onTapCenter;
+  final double topSafePadding;
+  final double bottomSafePadding;
 
   const AuroraHologramHud({
     super.key,
@@ -22,6 +25,8 @@ class AuroraHologramHud extends StatefulWidget {
     required this.statusText,
     required this.strings,
     required this.onTapCenter,
+    this.topSafePadding = 104,
+    this.bottomSafePadding = 114,
   });
 
   @override
@@ -40,11 +45,11 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
     _bootTime = DateTime.now();
     _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: const Duration(milliseconds: 2200),
     )..repeat();
     _orbitCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
+      duration: const Duration(seconds: 10),
     )..repeat();
   }
 
@@ -77,243 +82,310 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
     final diff = DateTime.now().difference(_bootTime);
     final mins = diff.inMinutes.toString().padLeft(2, '0');
     final secs = (diff.inSeconds % 60).toString().padLeft(2, '0');
-    return '00h ${mins}m ${secs}s';
+    return '${mins}m:${secs}s';
   }
 
   @override
   Widget build(BuildContext context) {
     final accent = _phaseColor;
-    final isAurora = widget.style == JarvisScreenStyle.auroraHologram;
+    final isFullPortrait = widget.style == JarvisScreenStyle.auroraNeuralV21 ||
+        widget.style == JarvisScreenStyle.auroraHologram;
     final isCore = widget.style == JarvisScreenStyle.arcReactorCyan ||
         widget.style == JarvisScreenStyle.arcReactorGold;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: widget.onTapCenter,
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_pulseCtrl, _orbitCtrl]),
-        builder: (context, _) {
-          final pulse = _pulseCtrl.value;
-          final orbit = _orbitCtrl.value;
-          final energy = (0.25 + widget.audioLevel * 0.75).clamp(0.2, 1.0);
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          final leftPanelW = (w * 0.37).clamp(118.0, 168.0);
+          final rightPanelW = (w * 0.35).clamp(112.0, 160.0);
+          final stageTop = widget.topSafePadding;
+          final stageBottom = widget.bottomSafePadding;
+          final availH = math.max(0.0, h - stageTop - stageBottom);
+          final showSideHudCards = availH >= 300;
+          final usableH = availH;
 
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF0A1428), Color(0xFF050914)],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.16 * energy),
-                  blurRadius: 28,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Background Visual Asset
-                if (isAurora)
-                  Opacity(
-                    opacity: 0.88,
-                    child: Image.asset(
-                      widget.style.assetPath,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
+          return AnimatedBuilder(
+            animation: Listenable.merge([_pulseCtrl, _orbitCtrl]),
+            builder: (context, _) {
+              final pulse = _pulseCtrl.value;
+              final orbit = _orbitCtrl.value;
+              final baseBoost = (widget.phase == JarvisPhase.speaking ||
+                      widget.phase == JarvisPhase.listening)
+                  ? 0.55
+                  : 0.24;
+              final energy = (baseBoost + widget.audioLevel * 0.78).clamp(0.22, 1.0);
+              final breatheScale = 1.0 + 0.012 * math.sin(pulse * 2 * math.pi);
+
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 1. Background Deep Cyber Teal / Portrait
+                  Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF04141F), Color(0xFF030B12)],
+                      ),
                     ),
-                  )
-                else
-                  Center(
-                    child: Transform.rotate(
-                      angle: isCore ? orbit * 2 * math.pi : 0.0,
-                      child: Transform.scale(
-                        scale: 0.92 + 0.06 * math.sin(pulse * 2 * math.pi) * energy,
-                        child: Image.asset(
-                          widget.style.assetPath,
-                          fit: BoxFit.contain,
-                          height: 250,
+                  ),
+
+                  if (isFullPortrait)
+                    Transform.scale(
+                      scale: breatheScale,
+                      alignment: Alignment.topCenter,
+                      child: Image.asset(
+                        widget.style.assetPath,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                      ),
+                    )
+                  else
+                    Center(
+                      child: Transform.rotate(
+                        angle: isCore ? orbit * 2 * math.pi : 0.0,
+                        child: Transform.scale(
+                          scale: 0.94 + 0.06 * math.sin(pulse * 2 * math.pi) * energy,
+                          child: Image.asset(
+                            widget.style.assetPath,
+                            fit: BoxFit.contain,
+                            height: math.min(h * 0.55, 360),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // 2. Ambient Cyan Rim & Edge Vignettes (keeps face bright, edges readable)
+                  IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(0x99020B12),
+                            Colors.transparent,
+                            Colors.transparent,
+                            const Color(0xE6020B12),
+                          ],
+                          stops: const [0.0, 0.20, 0.64, 1.0],
                         ),
                       ),
                     ),
                   ),
 
-                // Subtle Dark Gradient Overlay for readability
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.bgDeep.withValues(alpha: isAurora ? 0.25 : 0.05),
-                        Colors.transparent,
-                        AppColors.bgDeep.withValues(alpha: 0.88),
-                      ],
-                      stops: const [0.0, 0.55, 1.0],
+                  // Subtle active energy halo pulse when speaking/listening
+                  if (widget.phase != JarvisPhase.standby)
+                    IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0, -0.15),
+                            radius: 0.85,
+                            colors: [
+                              accent.withValues(alpha: 0.08 * energy),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Subtle holographic sweep line
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _AmbientScanPainter(
+                          pulse: pulse,
+                          accent: accent,
+                          energy: energy,
+                        ),
+                      ),
                     ),
                   ),
-                ),
 
-                // Holographic Emitter & Orbital Rings Painter
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _HologramStagePainter(
+                  // 3A. Left Upper HUD Card: JARVIS Area & Spectrum Graph
+                  if (showSideHudCards)
+                  Positioned(
+                    left: 10,
+                    top: stageTop + usableH * 0.25,
+                    child: _HoloGlassCard(
+                      title: 'JARVIS',
+                      accent: accent,
+                      width: leftPanelW,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            height: 62,
+                            width: double.infinity,
+                            child: CustomPaint(
+                              painter: _SpectrumAreaPainter(
+                                pulse: pulse,
+                                energy: energy,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                widget.activeModel.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: accent.withValues(alpha: 0.9),
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              Text(
+                                widget.phase.name.toUpperCase(),
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 3B. Left Lower HUD Card: JARVIS Wave + 3 Ring Dials
+                  if (showSideHudCards)
+                  Positioned(
+                    left: 10,
+                    top: stageTop + usableH * 0.48,
+                    child: _HoloGlassCard(
+                      title: 'JARVIS',
+                      accent: accent,
+                      width: leftPanelW,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 40,
+                            width: double.infinity,
+                            child: CustomPaint(
+                              painter: _DualWaveLinePainter(
+                                pulse: pulse,
+                                energy: energy,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _MiniRadialGauge(label: '98%', progress: 0.92, color: accent),
+                              _MiniRadialGauge(label: 'AI', progress: 0.65 + 0.25 * energy, color: accent),
+                              _MiniRadialGauge(label: 'NET', progress: 0.84, color: AppColors.cyanSoft),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 3C. Right Upper HUD Card: Concentric Targeting Radar
+                  if (showSideHudCards)
+                  Positioned(
+                    right: 10,
+                    top: stageTop + usableH * 0.13,
+                    child: _HoloGlassCard(
+                      title: 'AI CORE',
+                      accent: accent,
+                      width: rightPanelW,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 70,
+                            width: double.infinity,
+                            child: CustomPaint(
+                              painter: _RadarRingPainter(
+                                orbit: orbit,
+                                pulse: pulse,
+                                energy: energy,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _compactMetric('COGNITION', '98.7%', accent),
+                          _compactMetric('UPTIME', _formatUptime(), AppColors.cyanSoft),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 3D. Right Mid HUD Card: JARVIS Particle Radar & Oscilloscope
+                  if (showSideHudCards)
+                  Positioned(
+                    right: 10,
+                    top: stageTop + usableH * 0.41,
+                    child: _HoloGlassCard(
+                      title: 'JARVIS',
+                      accent: accent,
+                      width: rightPanelW,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 52,
+                            width: double.infinity,
+                            child: CustomPaint(
+                              painter: _OscilloscopePainter(
+                                pulse: pulse,
+                                orbit: orbit,
+                                energy: energy,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          _compactMetric('NODES', '12.4B', accent),
+                          _compactMetric('RATE', '0.0021', AppColors.cyanSoft),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // 4. Bottom Full-Width Voice Equalizer HUD (exact reference video footer frame)
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: stageBottom + 8,
+                    child: _BottomVoiceWaveformHud(
                       pulse: pulse,
-                      orbit: orbit,
                       energy: energy,
                       accent: accent,
-                      isAurora: isAurora,
+                      statusText: widget.statusText,
+                      tapLabel: widget.strings.isTelugu ? 'ట్యాప్ = వాయిస్' : 'TAP = SPEAK',
+                      isSpeakingOrListening: widget.phase == JarvisPhase.speaking ||
+                          widget.phase == JarvisPhase.listening,
                     ),
                   ),
-                ),
-
-                // Top Left: NEURAL INTERFACE Panel
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: _HudTelemetryPanel(
-                    title: widget.strings.neuralInterface,
-                    accent: accent,
-                    width: 138,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'MODEL: ${widget.activeModel.toUpperCase()}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: accent,
-                                shape: BoxShape.circle,
-                                boxShadow: [BoxShadow(color: accent, blurRadius: 6)],
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              widget.phase.name.toUpperCase(),
-                              style: TextStyle(
-                                color: accent,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          widget.strings.dataStream,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 8,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        SizedBox(
-                          height: 26,
-                          width: double.infinity,
-                          child: CustomPaint(
-                            painter: _DataStreamWavePainter(
-                              phaseValue: pulse,
-                              energy: energy,
-                              color: accent,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Top Right: AI CORE SYSTEMS Panel
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: _HudTelemetryPanel(
-                    title: widget.strings.aiCoreSystems,
-                    accent: AppColors.violet,
-                    width: 142,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _metricRow(widget.strings.cognition, '98.7%', AppColors.cyan),
-                        _metricRow(widget.strings.learningRate, '0.0021', AppColors.violet),
-                        _metricRow(widget.strings.neuralNodes, '12.4B', AppColors.cyanSoft),
-                        _metricRow(widget.strings.uptime, _formatUptime(), AppColors.emerald),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Bottom Status & Tap Hint
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 10,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.statusText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: accent.withValues(alpha: 0.5)),
-                        ),
-                        child: Text(
-                          widget.strings.isTelugu ? 'ట్యాప్ = వాయిస్' : 'TAP = SPEAK',
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _metricRow(String label, String val, Color color) {
+  Widget _compactMetric(String label, String value, Color color) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(top: 1.5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -322,12 +394,21 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 8.5),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 7.8,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           Text(
-            val,
-            style: TextStyle(color: color, fontSize: 9.5, fontWeight: FontWeight.w700),
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 8.5,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
@@ -335,13 +416,13 @@ class _AuroraHologramHudState extends State<AuroraHologramHud>
   }
 }
 
-class _HudTelemetryPanel extends StatelessWidget {
+class _HoloGlassCard extends StatelessWidget {
   final String title;
   final Color accent;
   final double width;
   final Widget child;
 
-  const _HudTelemetryPanel({
+  const _HoloGlassCard({
     required this.title,
     required this.accent,
     required this.width,
@@ -350,42 +431,367 @@ class _HudTelemetryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: const Color(0xB3070E1E),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: 0.45), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: accent,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.9,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+        child: CustomPaint(
+          painter: _BracketBoxPainter(color: accent),
+          child: Container(
+            width: width,
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 7),
+            decoration: BoxDecoration(
+              color: const Color(0x5A062233),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: accent.withValues(alpha: 0.35), width: 0.8),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.3,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Container(width: 8, height: 1.5, color: accent.withValues(alpha: 0.6)),
+                        const SizedBox(width: 3),
+                        Container(width: 3, height: 3, color: accent.withValues(alpha: 0.85)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Container(
+                  height: 0.7,
+                  color: accent.withValues(alpha: 0.25),
+                ),
+                const SizedBox(height: 5),
+                child,
+              ],
             ),
           ),
-          const SizedBox(height: 5),
-          child,
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomVoiceWaveformHud extends StatelessWidget {
+  final double pulse;
+  final double energy;
+  final Color accent;
+  final String statusText;
+  final String tapLabel;
+  final bool isSpeakingOrListening;
+
+  const _BottomVoiceWaveformHud({
+    required this.pulse,
+    required this.energy,
+    required this.accent,
+    required this.statusText,
+    required this.tapLabel,
+    required this.isSpeakingOrListening,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: CustomPaint(
+          painter: _BracketBoxPainter(color: accent, strokeWidth: 1.8, cornerLen: 18),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+            decoration: BoxDecoration(
+              color: const Color(0x66041D2D),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: accent.withValues(alpha: 0.42), width: 0.9),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.14 * energy),
+                  blurRadius: 20,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: accent,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: accent, blurRadius: 6)],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'JARVIS',
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.6,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        statusText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textPrimary.withValues(alpha: 0.85),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: accent.withValues(alpha: 0.5)),
+                      ),
+                      child: Text(
+                        tapLabel,
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 44,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: _EqualizerWaveformPainter(
+                      pulse: pulse,
+                      energy: energy,
+                      color: accent,
+                      waveRibbonBoost: isSpeakingOrListening ? 1.0 : 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniRadialGauge extends StatelessWidget {
+  final String label;
+  final double progress;
+  final Color color;
+
+  const _MiniRadialGauge({
+    required this.label,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CircularProgressIndicator(
+            value: progress.clamp(0.1, 1.0),
+            strokeWidth: 2.2,
+            backgroundColor: color.withValues(alpha: 0.18),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 7,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _DataStreamWavePainter extends CustomPainter {
-  final double phaseValue;
+class _BracketBoxPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final double cornerLen;
+
+  _BracketBoxPainter({
+    required this.color,
+    this.strokeWidth = 1.4,
+    this.cornerLen = 11,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.85)
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    // Top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, cornerLen)
+        ..lineTo(0, 0)
+        ..lineTo(cornerLen, 0),
+      paint,
+    );
+    // Top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - cornerLen, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width, cornerLen),
+      paint,
+    );
+    // Bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, size.height - cornerLen)
+        ..lineTo(0, size.height)
+        ..lineTo(cornerLen, size.height),
+      paint,
+    );
+    // Bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - cornerLen, size.height)
+        ..lineTo(size.width, size.height)
+        ..lineTo(size.width, size.height - cornerLen),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BracketBoxPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _SpectrumAreaPainter extends CustomPainter {
+  final double pulse;
   final double energy;
   final Color color;
 
-  _DataStreamWavePainter({
-    required this.phaseValue,
+  _SpectrumAreaPainter({
+    required this.pulse,
+    required this.energy,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Subtle grid lines
+    final gridPaint = Paint()
+      ..color = color.withValues(alpha: 0.14)
+      ..strokeWidth = 0.6;
+    for (int i = 1; i <= 3; i++) {
+      final y = size.height * (i / 4);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Spectrum micro bars in background
+    final barPaint = Paint()..color = color.withValues(alpha: 0.28);
+    const barCount = 18;
+    final step = size.width / barCount;
+    for (int i = 0; i < barCount; i++) {
+      final n = i / barCount;
+      final hFactor = 0.25 +
+          0.6 *
+              (0.5 +
+                  0.5 *
+                      math.sin(n * math.pi * 3.5 + pulse * 2 * math.pi)) *
+              energy;
+      final bh = size.height * hFactor;
+      canvas.drawRect(
+        Rect.fromLTWH(i * step + 1, size.height - bh, step - 2, bh),
+        barPaint,
+      );
+    }
+
+    // Glowing area wave curve
+    final wavePath = Path();
+    final fillPath = Path();
+    fillPath.moveTo(0, size.height);
+    for (double x = 0; x <= size.width; x += 2.5) {
+      final norm = x / size.width;
+      final amp = math.sin(norm * math.pi * 3 + pulse * 2 * math.pi) * 0.28 +
+          math.cos(norm * math.pi * 6 - pulse * 2 * math.pi) * 0.14;
+      final y = size.height * (0.58 - amp * energy);
+      if (x == 0) {
+        wavePath.moveTo(x, y);
+      } else {
+        wavePath.lineTo(x, y);
+      }
+      fillPath.lineTo(x, y);
+    }
+    fillPath.lineTo(size.width, size.height);
+    fillPath.close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.45),
+            color.withValues(alpha: 0.04),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    canvas.drawPath(
+      wavePath,
+      Paint()
+        ..color = color
+        ..strokeWidth = 1.6
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpectrumAreaPainter old) =>
+      old.pulse != pulse || old.energy != energy || old.color != color;
+}
+
+class _DualWaveLinePainter extends CustomPainter {
+  final double pulse;
+  final double energy;
+  final Color color;
+
+  _DualWaveLinePainter({
+    required this.pulse,
     required this.energy,
     required this.color,
   });
@@ -394,23 +800,21 @@ class _DataStreamWavePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p1 = Paint()
       ..color = color
-      ..strokeWidth = 1.6
+      ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
     final p2 = Paint()
-      ..color = AppColors.violet.withValues(alpha: 0.75)
-      ..strokeWidth = 1.1
+      ..color = AppColors.cyanSoft.withValues(alpha: 0.5)
+      ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 
     final path1 = Path();
     final path2 = Path();
     for (double x = 0; x <= size.width; x += 3) {
-      final norm = x / size.width;
-      final y1 = size.height / 2 +
-          math.sin(norm * math.pi * 4 + phaseValue * 2 * math.pi) *
-              (size.height * 0.36 * energy);
-      final y2 = size.height / 2 +
-          math.cos(norm * math.pi * 5 - phaseValue * 2 * math.pi) *
-              (size.height * 0.28 * energy);
+      final n = x / size.width;
+      final y1 = size.height * 0.5 +
+          math.sin(n * math.pi * 4 + pulse * 2 * math.pi) * (size.height * 0.34 * energy);
+      final y2 = size.height * 0.5 +
+          math.cos(n * math.pi * 5.5 - pulse * 2 * math.pi) * (size.height * 0.25 * energy);
       if (x == 0) {
         path1.moveTo(x, y1);
         path2.moveTo(x, y2);
@@ -424,79 +828,293 @@ class _DataStreamWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DataStreamWavePainter oldDelegate) =>
-      oldDelegate.phaseValue != phaseValue || oldDelegate.energy != energy;
+  bool shouldRepaint(covariant _DualWaveLinePainter old) =>
+      old.pulse != pulse || old.energy != energy || old.color != color;
 }
 
-class _HologramStagePainter extends CustomPainter {
-  final double pulse;
+class _RadarRingPainter extends CustomPainter {
   final double orbit;
+  final double pulse;
   final double energy;
-  final Color accent;
-  final bool isAurora;
+  final Color color;
 
-  _HologramStagePainter({
-    required this.pulse,
+  _RadarRingPainter({
     required this.orbit,
+    required this.pulse,
     required this.energy,
-    required this.accent,
-    required this.isAurora,
+    required this.color,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Corner HUD brackets
-    final bracketPaint = Paint()
-      ..color = accent.withValues(alpha: 0.55)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    const bLen = 16.0;
-    // Bottom-left & bottom-right subtle corners
-    canvas.drawLine(Offset(10, size.height - 34), Offset(10, size.height - 34 - bLen), bracketPaint);
-    canvas.drawLine(Offset(size.width - 10, size.height - 34), Offset(size.width - 10, size.height - 34 - bLen), bracketPaint);
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxR = math.min(size.width, size.height) * 0.45;
 
-    // Subtle scanline sweep
-    final scanY = (pulse * size.height);
-    final scanPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Colors.transparent,
-          accent.withValues(alpha: 0.16),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromLTWH(0, scanY - 8, size.width, 16));
-    canvas.drawRect(Rect.fromLTWH(0, scanY - 8, size.width, 16), scanPaint);
-
-    // Bottom holographic emitter pulse ring (aligned with Aurora platform)
-    final emitterCenter = Offset(size.width / 2, isAurora ? size.height * 0.78 : size.height * 0.5);
-    final ringRadiusX = isAurora ? size.width * 0.27 : size.height * 0.36;
-    final ringRadiusY = isAurora ? 16.0 : size.height * 0.36;
-
-    final ringPaint = Paint()
-      ..color = accent.withValues(alpha: 0.35 + 0.3 * energy)
+    final thinPaint = Paint()
+      ..color = color.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+      ..strokeWidth = 1.0;
 
-    canvas.drawOval(
-      Rect.fromCenter(center: emitterCenter, width: ringRadiusX * 2, height: ringRadiusY * 2),
-      ringPaint,
+    canvas.drawCircle(center, maxR, thinPaint);
+    canvas.drawCircle(center, maxR * 0.66, thinPaint);
+    canvas.drawCircle(center, maxR * 0.33, thinPaint);
+
+    // Crosshairs
+    canvas.drawLine(
+      Offset(center.dx - maxR - 4, center.dy),
+      Offset(center.dx + maxR + 4, center.dy),
+      thinPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy - maxR - 4),
+      Offset(center.dx, center.dy + maxR + 4),
+      thinPaint,
     );
 
-    final waveExpand = 1.0 + 0.14 * math.sin(pulse * 2 * math.pi) * energy;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: emitterCenter,
-        width: ringRadiusX * 1.45 * waveExpand,
-        height: ringRadiusY * 1.45 * waveExpand,
-      ),
-      Paint()
-        ..color = AppColors.violet.withValues(alpha: 0.45 * energy)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+    // Rotating segmented arc
+    final arcPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+
+    final angle = orbit * 2 * math.pi;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: maxR * 0.84),
+      angle,
+      math.pi * 0.7,
+      false,
+      arcPaint,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: maxR * 0.5),
+      -angle * 1.4,
+      math.pi * 0.9,
+      false,
+      arcPaint..strokeWidth = 1.6,
+    );
+
+    // Orbiting ping dot
+    final pingX = center.dx + math.cos(angle) * maxR * 0.66;
+    final pingY = center.dy + math.sin(angle) * maxR * 0.66;
+    canvas.drawCircle(
+      Offset(pingX, pingY),
+      2.8 * (0.8 + 0.4 * energy),
+      Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _HologramStagePainter oldDelegate) =>
-      oldDelegate.pulse != pulse || oldDelegate.orbit != orbit || oldDelegate.energy != energy;
+  bool shouldRepaint(covariant _RadarRingPainter old) =>
+      old.orbit != orbit || old.pulse != pulse || old.energy != energy;
+}
+
+class _OscilloscopePainter extends CustomPainter {
+  final double pulse;
+  final double orbit;
+  final double energy;
+  final Color color;
+
+  _OscilloscopePainter({
+    required this.pulse,
+    required this.orbit,
+    required this.energy,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = color.withValues(alpha: 0.14)
+      ..strokeWidth = 0.6;
+    for (int i = 1; i <= 3; i++) {
+      final y = size.height * (i / 4);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Two smooth overlapping sine curves
+    final pMain = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    final pSec = Paint()
+      ..color = AppColors.cyanSoft.withValues(alpha: 0.55)
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+
+    final path1 = Path();
+    final path2 = Path();
+    for (double x = 0; x <= size.width; x += 2.5) {
+      final n = x / size.width;
+      final y1 = size.height * 0.5 +
+          math.sin(n * math.pi * 3 + pulse * 2 * math.pi) * (size.height * 0.32 * energy);
+      final y2 = size.height * 0.5 +
+          math.sin(n * math.pi * 3 + pulse * 2 * math.pi + 1.2) * (size.height * 0.22 * energy);
+      if (x == 0) {
+        path1.moveTo(x, y1);
+        path2.moveTo(x, y2);
+      } else {
+        path1.lineTo(x, y1);
+        path2.lineTo(x, y2);
+      }
+    }
+    canvas.drawPath(path2, pSec);
+    canvas.drawPath(path1, pMain);
+
+    // Subtle sparkle dots along wave
+    final dotPaint = Paint()..color = color.withValues(alpha: 0.8);
+    for (int i = 1; i <= 6; i++) {
+      final nx = ((i / 7.0) + orbit) % 1.0;
+      final x = nx * size.width;
+      final y = size.height * 0.5 +
+          math.sin(nx * math.pi * 3 + pulse * 2 * math.pi) * (size.height * 0.32 * energy);
+      canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _OscilloscopePainter old) =>
+      old.pulse != pulse || old.orbit != orbit || old.energy != energy;
+}
+
+class _EqualizerWaveformPainter extends CustomPainter {
+  final double pulse;
+  final double energy;
+  final Color color;
+  final double waveRibbonBoost;
+
+  _EqualizerWaveformPainter({
+    required this.pulse,
+    required this.energy,
+    required this.color,
+    required this.waveRibbonBoost,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final midY = size.height / 2;
+
+    // Horizontal baseline glow
+    canvas.drawLine(
+      Offset(0, midY),
+      Offset(size.width, midY),
+      Paint()
+        ..color = color.withValues(alpha: 0.28)
+        ..strokeWidth = 1.0,
+    );
+
+    // 46 symmetric glowing cyan equalizer bars (matching reference video!)
+    const barCount = 46;
+    final slotW = size.width / barCount;
+    final barW = math.max(2.0, slotW * 0.52);
+
+    for (int i = 0; i < barCount; i++) {
+      final norm = i / (barCount - 1);
+      // Taper gently near outer edges, energetic peak clusters near left-center and center
+      final envelope = math.sin(norm * math.pi);
+      final ripple = 0.45 +
+          0.55 *
+              math.sin(norm * math.pi * 6.5 + pulse * 2 * math.pi) *
+              math.cos(norm * math.pi * 2.5 - pulse * 2 * math.pi);
+      final amp = (0.14 + 0.86 * envelope * ripple.abs() * energy).clamp(0.08, 1.0);
+      final halfH = (size.height * 0.46) * amp;
+
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(i * slotW + slotW / 2, midY),
+          width: barW,
+          height: math.max(3.5, halfH * 2),
+        ),
+        const Radius.circular(3),
+      );
+
+      // Glow behind taller bars
+      if (amp > 0.35) {
+        canvas.drawRRect(
+          rect,
+          Paint()
+            ..color = color.withValues(alpha: 0.24 * amp)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+      }
+
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = Color.lerp(color, Colors.white, 0.25 * amp)!
+              .withValues(alpha: 0.55 + 0.45 * amp),
+      );
+    }
+
+    // Smooth glowing dual sine ribbon (matches talking pulse wave in video)
+    final ribbon1 = Path();
+    final ribbon2 = Path();
+    for (double x = 0; x <= size.width; x += 3) {
+      final n = x / size.width;
+      final env = math.sin(n * math.pi);
+      final y1 = midY +
+          math.sin(n * math.pi * 5 + pulse * 2 * math.pi) *
+              (size.height * 0.34 * env * energy * waveRibbonBoost);
+      final y2 = midY -
+          math.sin(n * math.pi * 5 + pulse * 2 * math.pi) *
+              (size.height * 0.26 * env * energy * waveRibbonBoost);
+      if (x == 0) {
+        ribbon1.moveTo(x, y1);
+        ribbon2.moveTo(x, y2);
+      } else {
+        ribbon1.lineTo(x, y1);
+        ribbon2.lineTo(x, y2);
+      }
+    }
+    canvas.drawPath(
+      ribbon1,
+      Paint()
+        ..color = color.withValues(alpha: 0.72 * waveRibbonBoost)
+        ..strokeWidth = 1.5
+        ..style = PaintingStyle.stroke,
+    );
+    canvas.drawPath(
+      ribbon2,
+      Paint()
+        ..color = AppColors.cyanSoft.withValues(alpha: 0.52 * waveRibbonBoost)
+        ..strokeWidth = 1.1
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _EqualizerWaveformPainter old) =>
+      old.pulse != pulse ||
+      old.energy != energy ||
+      old.waveRibbonBoost != waveRibbonBoost;
+}
+
+class _AmbientScanPainter extends CustomPainter {
+  final double pulse;
+  final Color accent;
+  final double energy;
+
+  _AmbientScanPainter({
+    required this.pulse,
+    required this.accent,
+    required this.energy,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scanY = pulse * size.height;
+    final scanPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.transparent,
+          accent.withValues(alpha: 0.09 * energy),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromLTWH(0, scanY - 12, size.width, 24));
+    canvas.drawRect(Rect.fromLTWH(0, scanY - 12, size.width, 24), scanPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AmbientScanPainter old) =>
+      old.pulse != pulse || old.energy != energy;
 }
