@@ -25,7 +25,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
-          def applyMirror = { RepositoryHandler repos ->
+          def rewriteUrls = { RepositoryHandler repos ->
               repos.all { repo ->
                   if (repo instanceof MavenArtifactRepository) {
                       def u = repo.url.toString()
@@ -34,29 +34,35 @@ jobs:
                       }
                   }
               }
-              def hasMirror = repos.any {
-                  it instanceof MavenArtifactRepository &&
-                      it.url.toString().contains("maven-central.storage-download.googleapis.com")
-              }
-              if (!hasMirror) {
-                  def m = repos.maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-                  repos.remove(m)
-                  repos.add(0, m)
-              }
           }
           beforeSettings { settings ->
-              applyMirror(settings.pluginManagement.repositories)
-              applyMirror(settings.dependencyResolutionManagement.repositories)
+              rewriteUrls(settings.pluginManagement.repositories)
+              rewriteUrls(settings.dependencyResolutionManagement.repositories)
+              def m = settings.pluginManagement.repositories.maven {
+                  url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+              }
+              settings.pluginManagement.repositories.remove(m)
+              settings.pluginManagement.repositories.add(0, m)
           }
-          beforeProject { project ->
-              applyMirror(project.buildscript.repositories)
-              applyMirror(project.repositories)
-          }
-          allprojects { project ->
-              applyMirror(project.buildscript.repositories)
-              applyMirror(project.repositories)
+          allprojects {
+              buildscript {
+                  rewriteUrls(repositories)
+              }
+              rewriteUrls(repositories)
           }
           EOF
+          FTG="$FLUTTER_ROOT/packages/flutter_tools/gradle/build.gradle.kts"
+          if [ -f "$FTG" ]; then
+            python3 -c '
+          import pathlib
+          p = pathlib.Path("'"$FTG"'")
+          s = p.read_text()
+          mirror = "maven(url = \"https://maven-central.storage-download.googleapis.com/maven2/\")\n    "
+          if "maven-central.storage-download.googleapis.com" not in s:
+              s = s.replace("repositories {\n", "repositories {\n    " + mirror)
+              p.write_text(s)
+          '
+          fi
 
       - name: Set up Flutter (stable)
         uses: subosito/flutter-action@v2
