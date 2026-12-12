@@ -25,12 +25,13 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def MIRROR_URL = "https://maven-central.storage-download.googleapis.com/maven2/"
           def rewriteUrls = { RepositoryHandler repos ->
               repos.all { repo ->
                   if (repo instanceof MavenArtifactRepository) {
                       def u = repo.url.toString()
                       if (u.contains("repo.maven.apache.org") || u.contains("repo1.maven.org")) {
-                          repo.url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                          repo.url = uri(MIRROR_URL)
                       }
                   }
               }
@@ -38,11 +39,11 @@ jobs:
           beforeSettings { settings ->
               rewriteUrls(settings.pluginManagement.repositories)
               rewriteUrls(settings.dependencyResolutionManagement.repositories)
-              def m = settings.pluginManagement.repositories.maven {
-                  url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+              settings.pluginManagement.repositories.maven {
+                  url = uri(MIRROR_URL)
               }
-              settings.pluginManagement.repositories.remove(m)
-              settings.pluginManagement.repositories.add(0, m)
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
           }
           allprojects {
               buildscript {
@@ -51,6 +52,16 @@ jobs:
               rewriteUrls(repositories)
           }
           EOF
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          architecture: 'x64'
+          cache: true
+
+      - name: Sync Gradle Wrapper and Template Versions
+        run: |
           FTG="$FLUTTER_ROOT/packages/flutter_tools/gradle/build.gradle.kts"
           if [ -f "$FTG" ]; then
             python3 -c '
@@ -63,16 +74,6 @@ jobs:
               p.write_text(s)
           '
           fi
-
-      - name: Set up Flutter (stable)
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          architecture: 'x64'
-          cache: true
-
-      - name: Sync Gradle Wrapper and Template Versions
-        run: |
           mkdir -p /tmp/flutter_tpl
           flutter create --platforms=android /tmp/flutter_tpl/tpl_app
           cp /tmp/flutter_tpl/tpl_app/android/gradlew android/gradlew
