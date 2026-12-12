@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS v2</string>
+    <string name="accessibility_service_label">JARVIS v2 Screen Control</string>
+    <string name="accessibility_service_description">Allows JARVIS v2 to read on-screen UI elements, record macros, and automate taps, swipes, and text input on your behalf.</string>
+    <string name="notification_listener_label">JARVIS v2 Inbox &amp; SMS Listener</string>
+</resources>
